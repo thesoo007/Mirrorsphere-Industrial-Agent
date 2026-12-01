@@ -1,0 +1,9 @@
+# 工业智能体依赖
+langgraph>=1.2.0,<2
+openai>=1.50.0
+pyyaml>=6.0
+pydantic>=2.0
+websockets>=13.0
+sqlalchemy>=2.0.30
+flask>=3.0          
+requests>=2.31

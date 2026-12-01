@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>镜界MirrorSphere</title>
+<style>
+  :root{
+    --bg:#F6F8FC; --panel:#FFFFFF; --panel2:#F1F5F9; --border:#DCE5F0;
+    --text:#172033; --dim:#5D6B82; --faint:#8A97AA; --gray:#64748b;
+    --blue:#2563EB; --blue-h:#1D4ED8; --green:#16A34A; --orange:#D97706; --red:#DC2626;
+    --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:"JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:var(--sans); background:var(--bg); color:var(--text); font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;}
+  .mono{font-family:var(--mono);}
+  .topbar{height:68px; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 28px; position:sticky; top:0; z-index:20; gap:16px;}
+  .brand{display:flex; align-items:center; gap:14px; min-width:0;}
+  .brand-icon-img{width:48px; height:48px; object-fit:contain; flex:0 0 auto; display:block;}
+  .brand-title{font-size:22px; font-weight:700; letter-spacing:-0.02em; white-space:nowrap;}
+  .brand-cn{color:#103B7A;}
+  .brand-en{color:#1D63CF;}
+  .meta{display:flex; align-items:center; gap:20px; font-size:13px; color:var(--dim); flex-wrap:wrap; justify-content:flex-end;}
+  .meta-item{display:flex; align-items:center; gap:6px;}
+  .meta-item b{color:var(--text); font-family:var(--mono); font-weight:600;}
+  .badge{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600; letter-spacing:0.03em;}
+  .badge .dot{width:7px; height:7px; border-radius:50%;}
+  .badge.ok{background:rgba(22,163,74,.12); color:var(--green);} .badge.ok .dot{background:var(--green);}
+  .badge.warn{background:rgba(217,119,6,.12); color:var(--orange);} .badge.warn .dot{background:var(--orange);}
+  .badge.err{background:rgba(220,38,38,.12); color:var(--red);} .badge.err .dot{background:var(--red);}
+  .badge.idle{background:rgba(90,107,130,.12); color:var(--dim);} .badge.idle .dot{background:var(--dim);}
+  .layout{max-width:1440px; margin:0 auto; padding:24px 28px; display:grid; grid-template-columns:repeat(12,1fr); gap:24px; align-items:start;}
+  .main{grid-column:span 8; display:flex; flex-direction:column; gap:16px; min-width:0;}
+  .side{grid-column:span 4; display:flex; flex-direction:column; gap:16px; min-width:0;}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:20px;}
+  .card-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px; gap:12px;}
+  .card-head h2{font-size:15px; font-weight:650;}
+  .card-desc{font-size:12px; color:var(--faint);}
+  .field-label{display:block; font-size:12px; font-weight:600; letter-spacing:0.02em; color:var(--dim); margin-bottom:8px;}
+  textarea{width:100%; height:44px; background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:14px; line-height:1.5; font-family:inherit; resize:vertical;}
+  textarea:focus{outline:2px solid var(--blue); outline-offset:-1px; border-color:var(--blue); background:#fff;}
+  .cmd-meta{display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:12px;}
+  .hint{color:var(--faint); font-size:12px;}
+  .hint a{color:var(--blue); cursor:pointer; margin-right:10px; text-decoration:none;}
+  .hint a:hover{color:var(--blue-h);}
+  .char{color:var(--faint); font-size:12px; font-family:var(--mono);}
+  .actions{display:flex; gap:12px; margin-top:8px;}
+  .btn{height:40px; min-width:88px; padding:0 18px; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:6px; font-size:14px; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:background .15s,border-color .15s;}
+  .btn:hover{background:var(--panel2); border-color:#C9D6E6;}
+  .btn:active{transform:translateY(1px);}
+  .btn:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+  .btn.primary{background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600;}
+  .btn.primary:hover{background:var(--blue-h);}
+  .btn.danger{background:transparent; border-color:var(--red); color:var(--red);}
+  .btn.danger:hover{background:rgba(220,38,38,.08);}
+  .btn.sm{height:32px; min-width:auto; padding:0 12px; font-size:13px;}
+  .pipeline{display:flex;}
+  .stage-node{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; position:relative; color:var(--faint); padding-top:2px;}
+  .stage-node::before{content:''; position:absolute; top:18px; left:50%; width:100%; height:2px; background:var(--border);}
+  .stage-node:last-child::before{display:none;}
+  .stage-node .st-icon{width:32px; height:32px; border-radius:50%; background:var(--panel2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; z-index:1; transition:all .2s;}
+  .stage-node .st-icon svg{width:16px; height:16px; color:var(--faint);}
+  .stage-node .st-name{font-size:13px; font-weight:600;}
+  .stage-node .st-dot{width:7px; height:7px; border-radius:50%; background:var(--border);}
+  .stage-node.active .st-icon{background:#EAF0F8; border-color:var(--blue);}
+  .stage-node.active .st-icon svg{color:var(--blue);}
+  .stage-node.active .st-name{color:var(--blue);}
+  .stage-node.active .st-dot{background:var(--blue);}
+  .stage-node.done .st-icon{background:rgba(22,163,74,.1); border-color:var(--green);}
+  .stage-node.done .st-icon svg{color:var(--green);}
+  .stage-node.done .st-name{color:var(--text);}
+  .stage-node.done .st-dot{background:var(--green);}
+  .prog-bar{height:5px; background:var(--panel2); border-radius:3px; margin:8px 0 6px; overflow:hidden;}
+  .prog-fill{height:100%; width:0%; background:var(--blue); transition:width .4s;}
+  .stage-cur{font-size:15px; font-weight:600; color:var(--blue);}
+  .stage-info{margin-top:6px; font-size:13px; color:var(--dim); white-space:pre-wrap; line-height:1.5; max-height:54px; overflow:auto; font-family:var(--mono);}
+  .log-toolbar{display:flex; gap:8px; margin-bottom:12px; align-items:center; flex-wrap:wrap;}
+  .log-toolbar select{height:32px; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:0 10px; font-size:13px; font-family:inherit;}
+  .log-toolbar select:focus-visible{outline:2px solid var(--blue);}
+  pre.log{background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:12px; height:180px; overflow:auto; font-family:var(--mono); font-size:13px; line-height:1.6; white-space:pre-wrap;}
+  .log-l{color:var(--faint);}
+  .log-SUCCESS{color:var(--green);} .log-ERROR{color:var(--red);} .log-WARN{color:var(--orange);}
+  .metric{display:flex; justify-content:space-between; font-size:13px; padding:8px 0; border-bottom:1px dashed var(--border); gap:16px;}
+  .metric:last-child{border-bottom:none;}
+  .metric .k{color:var(--dim);}
+  .metric .v{font-family:var(--mono); font-weight:600;}
+  .mod{display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed var(--border); font-size:13px;}
+  .mod:last-child{border-bottom:none;}
+  .mod .name{display:flex; align-items:center; gap:8px; color:var(--text);}
+  .mod .st{font-size:12px; font-weight:600; font-family:var(--mono);}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%;}
+  .dot.ok{background:var(--green);} .dot.running{background:var(--blue);} .dot.warn{background:var(--orange);} .dot.err{background:var(--red);} .dot.idle{background:#C7D0DC;}
+  .ev{font-size:13px; padding:6px 0; border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:baseline;}
+  .ev:last-child{border-bottom:none;}
+  .ev .t{color:var(--faint); font-family:var(--mono); font-size:12px;}
+  .ev b{font-weight:600;}
+  .ev.SUCCESS .msg{color:var(--green);} .ev.WARN .msg{color:var(--orange);} .ev.ERROR .msg{color:var(--red);}
+  .kf-main{aspect-ratio:16/9; background:#EAF0F8; border:1px solid var(--border); border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center;}
+  .kf-main img{max-width:100%; max-height:100%; object-fit:contain;}
+  .kf-main .empty{color:var(--faint); font-size:13px; display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .kf-verdict{font-size:12px; font-weight:600; padding:3px 10px; border-radius:12px; background:var(--panel2); color:var(--dim); white-space:nowrap; max-width:60%; overflow:hidden; text-overflow:ellipsis;}
+  .kf-verdict.ok{background:rgba(22,163,74,.12); color:var(--green);}
+  .kf-verdict.warn{background:rgba(217,119,6,.12); color:var(--orange);}
+  .kf-verdict.err{background:rgba(220,38,38,.12); color:var(--red);}
+  .kf-verdict-main{font-size:13px; margin-top:10px; padding:8px 10px; border-radius:6px; background:var(--panel2); color:var(--dim);}
+  .kf-thumbs{display:flex; gap:8px; margin-top:12px; overflow-x:auto;}
+  .thumb{width:84px; flex:0 0 84px; border:2px solid var(--border); border-radius:6px; overflow:hidden; cursor:pointer; background:var(--panel2);}
+  .thumb.active{border-color:var(--blue);}
+  .thumb img{width:100%; height:48px; object-fit:cover; display:block;}
+  .thumb .lbl{font-size:11px; color:var(--dim); padding:4px; text-align:center; font-family:var(--mono);}
+  @media (max-width:1024px){ .main,.side{grid-column:span 12;} .topbar{height:auto; padding:14px 20px;} }
+  @media (max-width:768px){ .layout{padding:16px; gap:16px;} .topbar{padding:14px 16px;} .meta{gap:10px;} .actions{flex-wrap:wrap;} body{overflow-x:hidden;} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-icon-img" src="data:image/jpeg;base64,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" alt="镜界MirrorSphere">
+    <span class="brand-title"><span class="brand-cn">镜界</span><span class="brand-en">MirrorSphere</span></span>
+  </div>
+  <div class="meta">
+    <span id="connBadge" class="badge idle"><span class="dot"></span>连接状态：-</span>
+    <span class="meta-item">模式：LLM</span>
+    <span class="meta-item">任务：<b id="taskId">-</b></span>
+    <span class="meta-item">运行：<b id="runtime" class="mono">00:00</b></span>
+    <button id="btnRefresh" class="btn sm">刷新</button>
+  </div>
+</header>
+<div class="layout">
+  <main class="main">
+    <section class="card">
+      <div class="card-head"><h2>任务指令</h2><span class="card-desc">输入中文指令，由智能体规划并执行</span></div>
+      <label class="field-label" for="cmd">指令内容</label>
+      <textarea id="cmd" rows="2" placeholder="例如：将工作台上的方块从左往右装箱"></textarea>
+      <div class="cmd-meta">
+        <span class="char" id="charCount">0 字</span>
+      </div>
+      <div class="actions">
+        <button id="btnRun" class="btn primary">发送任务</button>
+        <button id="btnSpeech" class="btn">语音输入</button>
+        <button id="btnKf" class="btn">发送关键帧</button>
+        <button id="btnClear" class="btn">清空</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>执行进度</h2><span class="card-desc" id="stageCur">空闲</span></div>
+      <div class="pipeline">
+        <div class="stage-node" data-s="0"><span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span class="st-name">感知</span><span class="st-dot"></span></div>
+        <div class="stage-node" data-s="1"><span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.4l2.7 2.7 5.3-6"/></svg></span><span class="st-name">决策</span><span class="st-dot"></span></div>
+        <div class="stage-node" data-s="2"><span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 9h4v8h-4"/><circle cx="12" cy="12" r="2.4"/></svg></span><span class="st-name">执行</span><span class="st-dot"></span></div>
+        <div class="stage-node" data-s="3"><span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4.5V9h-4.5"/></svg></span><span class="st-name">反馈</span><span class="st-dot"></span></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      <div class="stage-info" id="stageInfo"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>终端日志</h2></div>
+      <div class="log-toolbar">
+        <button id="btnLogPause" class="btn sm">暂停滚动</button>
+        <button id="btnLogClear" class="btn sm">清空</button>
+        <select id="logFilter">
+          <option value="all">全部</option>
+          <option value="INFO">INFO</option>
+          <option value="SUCCESS">SUCCESS</option>
+          <option value="WARN">WARN</option>
+          <option value="ERROR">ERROR</option>
+        </select>
+      </div>
+      <pre class="log" id="log"></pre>
+    </section>
+  </main>
+  <aside class="side">
+    <section class="card">
+      <div class="card-head"><h2>关键帧</h2><span id="kfVerdict" class="kf-verdict">视觉判断: -</span></div>
+      <div class="kf-main" id="kfMain"><div class="empty">暂无关键帧</div></div>
+      <div class="kf-verdict-main" id="kfVerdictMain">点击关键帧查看视觉判断</div>
+      <div class="kf-thumbs" id="kfThumbs"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>当前任务</h2></div>
+      <div id="taskSummary"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>模块状态</h2></div>
+      <div id="modules"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>连接与健康度</h2></div>
+      <div class="metric"><span class="k">Unity 连接</span><span class="v"><span id="connDot" class="dot idle"></span><span id="connTxt">未连接</span></span></div>
+      <div class="metric"><span class="k">Agent 健康度</span><span class="v" id="health">-</span></div>
+      <div class="metric"><span class="k">最近更新</span><span class="v" id="updTime">-</span></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>最近事件</h2></div>
+      <div id="events"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>系统操作</h2></div>
+      <div class="actions">
+        <button id="btnReset" class="btn danger">重置场景</button>
+        <button id="btnRefresh2" class="btn">刷新连接</button>
+      </div>
+    </section>
+  </aside>
+</div>
+<script>
+(function(){
+  var STAGES=['感知','决策','执行','反馈'];
+  var STAGE_ING=['感知中','决策中','执行中','反馈中'];
+  var stageIdx=-1, logPaused=false, startTime=null, timer=null;
+  function $(id){return document.getElementById(id);}
+  function refreshStatus(){
+    fetch('/status').then(function(r){return r.json();}).then(function(d){
+      var b=$('connBadge'), dot=$('connDot'), t=$('connTxt');
+      if(d.unity_connected){ b.className='badge ok'; b.innerHTML='<span class="dot"></span>Unity 已连接'; dot.className='dot ok'; t.textContent='已连接'; $('health').textContent='98%'; }
+      else if(d.ready){ b.className='badge warn'; b.innerHTML='<span class="dot"></span>Agent就绪·Unity未连'; dot.className='dot warn'; t.textContent='未连接'; $('health').textContent='70%'; }
+      else { b.className='badge idle'; b.innerHTML='<span class="dot"></span>初始化中'; dot.className='dot idle'; t.textContent='等待连接'; $('health').textContent='50%'; }
+      $('updTime').textContent=new Date().toLocaleTimeString();
+      renderModules(d.unity_connected?1:0);
+    });
+  }
+  refreshStatus(); setInterval(refreshStatus,3000);
+  var cmd=$('cmd');
+  cmd.addEventListener('input',function(){ $('charCount').textContent=cmd.value.length+' 字'; });
+  $('btnClear').onclick=function(){ cmd.value=''; $('charCount').textContent='0 字'; };
+  document.querySelectorAll('.quick').forEach(function(a){
+    a.onclick=function(){ cmd.value=a.getAttribute('data-cmd'); $('charCount').textContent=cmd.value.length+' 字'; };
+  });
+  function showStage(idx){
+    stageIdx=idx;
+    document.querySelectorAll('.stage-node').forEach(function(s,i){
+      s.className='stage-node'+(i<idx?' done':(i===idx?' active':''));
+    });
+    $('progFill').style.width=(idx>=0?(idx+1)/4*100:0)+'%';
+    $('stageCur').textContent=idx>=0?STAGE_ING[idx]:'空闲';
+    $('stageInfo').textContent='';
+  }
+  function detectStage(d){
+    if(d.indexOf('[模块1-指令解析]')>=0||d.indexOf('感知')>=0)return 0;
+    if(d.indexOf('[模块2-任务分解]')>=0)return 1;
+    if(d.indexOf('[模块3-执行]')>=0)return 2;
+    if(d.indexOf('[模块4-反思]')>=0)return 3;
+    return -1;
+  }
+  function logLevel(d){
+    if(/失败|\[ERROR\]|error|异常/.test(d))return 'ERROR';
+    if(/✓|成功/.test(d))return 'SUCCESS';
+    if(/警告|warning|warn/i.test(d))return 'WARN';
+    return 'INFO';
+  }
+  var logBuf='';
+  function appendLog(d){
+    var lv=logLevel(d);
+    logBuf+='<span class="log-'+lv+'">'+d.replace(/</g,'&lt;')+'</span>';
+    var pre=$('log'); pre.innerHTML=logBuf;
+    if(!logPaused) pre.scrollTop=pre.scrollHeight;
+  }
+  function clearLog(){ logBuf=''; $('log').innerHTML=''; }
+  $('btnLogPause').onclick=function(){ logPaused=!logPaused; this.textContent=logPaused?'继续滚动':'暂停滚动'; };
+  $('btnLogClear').onclick=clearLog;
+  function addEvent(type,src,msg){
+    var box=$('events');
+    var div=document.createElement('div');
+    div.className='ev '+type;
+    div.innerHTML='<span class="t">'+new Date().toLocaleTimeString()+'</span> <b>['+src+']</b> <span class="msg">'+msg.replace(/</g,'&lt;')+'</span>';
+    box.insertBefore(div,box.firstChild);
+    while(box.children.length>12)box.removeChild(box.lastChild);
+  }
+  var MODS=[['Agent Core','core'],['Perception','per'],['Task Planner','plan'],['ROS Bridge','ros'],['MoveIt','moveit'],['Robot Ctrl','robot'],['Gripper','grip'],['Scene Valid','valid']];
+  function renderModules(connected){
+    var box=$('modules'); if(!box)return;
+    box.innerHTML='';
+    MODS.forEach(function(m){
+      var st='Idle', cls='idle';
+      if(m[0]==='Agent Core'){ st='Ready'; cls='ok'; }
+      else if(m[0]==='ROS Bridge'||m[0]==='MoveIt'){ st=connected?'Ready':'Idle'; cls=connected?'ok':'idle'; }
+      else if(stageIdx>=0){ st='Running'; cls='running'; }
+      var col=(cls==='running'?'blue':cls==='ok'?'green':cls==='warn'?'orange':'gray');
+      box.innerHTML+='<div class="mod"><span class="name"><span class="dot '+cls+'"></span>'+m[0]+'</span><span class="st" style="color:var(--'+col+')">'+st+'</span></div>';
+    });
+  }
+  function taskSummary(){
+    $('taskSummary').innerHTML=
+      '<div class="metric"><span class="k">当前阶段</span><span class="v">'+(stageIdx>=0?STAGE_ING[stageIdx]:'-')+'</span></div>'+
+      '<div class="metric"><span class="k">目标物体</span><span class="v">方块</span></div>'+
+      '<div class="metric"><span class="k">夹爪状态</span><span class="v">-</span></div>'+
+      '<div class="metric"><span class="k">碰撞检测</span><span class="v">-</span></div>';
+  }
+  setInterval(taskSummary,2000);
+  function resetTask(){ clearInterval(timer); $('runtime').textContent='00:00'; }
+  function run(ins){
+    if(!ins){alert('请输入指令');return;}
+    clearLog(); showStage(-1); resetTask(); $('taskId').textContent='执行中';
+    addEvent('INFO','Agent','任务开始');
+    var t0=Date.now();
+    timer=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); $('runtime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); },1000);
+    var es=new EventSource('/run?instruction='+encodeURIComponent(ins));
+    es.onmessage=function(e){
+      var data=JSON.parse(e.data);
+      appendLog(data);
+      var st=detectStage(data);
+      if(st>=0){ showStage(st); addEvent('INFO',STAGES[st],STAGE_ING[st]); renderModules(1); }
+      else if(stageIdx>=0){ $('stageInfo').textContent+=data; $('stageInfo').scrollTop=$('stageInfo').scrollHeight; }
+      if(logLevel(data)==='ERROR')addEvent('ERROR','Agent',data.slice(0,60));
+      if(data.indexOf('[RUN_DONE]')>=0){ es.close(); $('taskId').textContent='完成'; addEvent('SUCCESS','Agent','任务结束'); }
+    };
+    es.onerror=function(){ es.close(); };
+  }
+  $('btnRun').onclick=function(){ run(cmd.value.trim()); };
+  // ==== 语音输入(百度短语音识别) ====
+  var speech={active:false, chunks:[], ctx:null, stream:null};
+  function encodeWav(samples, sampleRate){
+    var buf=new ArrayBuffer(44+samples.length*2), v=new DataView(buf);
+    function ws(o,s){ for(var i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); }
+    ws(0,'RIFF'); v.setUint32(4, 36+samples.length*2, true); ws(8,'WAVE');
+    ws(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,sampleRate,true); v.setUint32(28,sampleRate*2,true);
+    v.setUint16(32,2,true); v.setUint16(34,16,true);
+    ws(36,'data'); v.setUint32(40, samples.length*2, true);
+    var o=44;
+    for(var i=0;i<samples.length;i++){ var s2=Math.max(-1,Math.min(1,samples[i])); v.setInt16(o, s2<0?s2*0x8000:s2*0x7FFF, true); o+=2; }
+    return new Blob([buf], {type:'audio/wav'});
+  }
+  function startSpeech(){
+    if(speech.active) return;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ addEvent('ERROR','Agent','浏览器不支持录音'); return; }
+    navigator.mediaDevices.getUserMedia({audio:{channelCount:1, sampleRate:16000}}).then(function(stream){
+      speech.stream=stream; speech.chunks=[];
+      speech.ctx=new AudioContext({sampleRate:16000});
+      var src=speech.ctx.createMediaStreamSource(stream);
+      var node=speech.ctx.createScriptProcessor(4096,1,1);
+      node.onaudioprocess=function(e){ speech.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      src.connect(node); node.connect(speech.ctx.destination);
+      speech.active=true; $('btnSpeech').textContent='停止录音';
+      addEvent('INFO','Agent','录音中... 再点一次停止');
+    }).catch(function(err){ addEvent('ERROR','Agent','无法获取麦克风: '+err.message); });
+  }
+  function stopSpeech(){
+    if(!speech.active) return;
+    speech.active=false;
+    var total=0; speech.chunks.forEach(function(c){ total+=c.length; });
+    var pcm=new Float32Array(total), off=0;
+    speech.chunks.forEach(function(c){ pcm.set(c,off); off+=c.length; });
+    var wav=encodeWav(pcm,16000);
+    if(speech.stream) speech.stream.getTracks().forEach(function(t){ t.stop(); });
+    if(speech.ctx) speech.ctx.close();
+    $('btnSpeech').textContent='语音输入';
+    var fd=new FormData();
+    fd.append('audio', wav, 'speech.wav'); fd.append('format','wav'); fd.append('rate','16000');
+    addEvent('INFO','Agent','识别中...');
+    fetch('/speech', {method:'POST', body:fd}).then(function(r){
+      return r.json().then(function(d){ return {ok:r.ok, status:r.status, d:d}; }).catch(function(){ return {ok:r.ok, status:r.status, d:{}}; });
+    }).then(function(res){
+      if(res.ok && res.d && res.d.text){ cmd.value=res.d.text; $('charCount').textContent=cmd.value.length+' 字'; addEvent('SUCCESS','Agent','语音转文字: '+res.d.text); }
+      else { addEvent('ERROR','Agent','语音识别失败('+res.status+'): '+((res.d&&res.d.error)||'')); }
+    }).catch(function(e){ addEvent('ERROR','Agent','语音上传失败: '+e.message); });
+  }
+  $('btnSpeech').onclick=function(){ if(speech.active){ stopSpeech(); } else { startSpeech(); } };
+  $('btnKf').onclick=function(){
+    fetch('/capture_keyframe').then(function(r){return r.json();}).then(function(d){
+      addEvent('INFO','Agent', d.message || '已请求采集关键帧');
+      if(d.error){ addEvent('ERROR','Agent', d.error); }
+    }).catch(function(){ addEvent('ERROR','Agent','请求关键帧失败'); });
+  };
+  function loadKeyframes(){
+    fetch('/keyframes').then(function(r){return r.json();}).then(function(list){
+      var thumbs=$('kfThumbs'); thumbs.innerHTML='';
+      if(!list||!list.length){
+        $('kfMain').innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="40" height="40"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><span>暂无关键帧</span></div>';
+        $('kfVerdictMain').textContent='暂无关键帧';
+        return;
+      }
+      list.forEach(function(k,i){
+        var t=document.createElement('div');
+        t.className='thumb'+(i===0?' active':'');
+        var lbl=(k.phase||'kf')+(k.decision?'<br>'+k.decision:'');
+        t.innerHTML='<img src="'+k.url+'"><div class="lbl">'+lbl+'</div>';
+        t.onclick=function(){
+          document.querySelectorAll('.thumb').forEach(function(x){x.className='thumb';});
+          t.className='thumb active';
+          $('kfMain').innerHTML='<img src="'+k.url+'">';
+          $('kfVerdictMain').textContent=(k.decision?k.decision+' - '+(k.reason||''):'该关键帧暂无视觉判断');
+        };
+        thumbs.appendChild(t);
+      });
+      $('kfMain').innerHTML='<img src="'+list[0].url+'">';
+      $('kfVerdictMain').textContent=(list[0].decision?list[0].decision+' - '+(list[0].reason||''):'该关键帧暂无视觉判断');
+    }).catch(function(){});
+  }
+  function loadInspection(){
+    fetch('/inspection').then(function(r){return r.json();}).then(function(d){
+      var el=$('kfVerdict'); if(!el)return;
+      var dec=d.decision||'-';
+      el.textContent=dec+' - '+(d.reason||'');
+      var cls=(dec==='continue'?'ok':(dec==='replan'?'warn':(dec==='abort'||dec==='safe_retract'?'err':'idle')));
+      el.className='kf-verdict '+cls;
+    }).catch(function(){});
+  }
+  loadInspection(); setInterval(loadInspection,3000);
+  loadKeyframes(); setInterval(loadKeyframes,5000);
+  $('btnReset').onclick=function(){ if(confirm('确认重置场景？')){ clearLog(); addEvent('WARN','Agent','请求重置场景'); } };
+  $('btnRefresh').onclick=refreshStatus;
+  $('btnRefresh2').onclick=refreshStatus;
+})();
+</script>
+</body>
+</html>

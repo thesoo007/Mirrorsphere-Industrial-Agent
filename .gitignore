@@ -1,0 +1,48 @@
+# Local secrets
+config.yaml
+.env
+.env.*
+!.env.example
+
+# Python and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Runtime state and captured data
+memory/*.json
+memory/*.bak
+memory/*.corrupt-*.json
+data/captures/
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite3
+data/db_fallback.jsonl
+logs/
+*.log
+
+# Large compiled/deployment artifacts
+Agent_ROS/
+*.zip
+*.exe
+*.dll
+*.pdb
+
+# Internal presentations, reports and PDFs
+docs/
+*.pptx
+*.docx
+*.pdf
+
+# OS and Office temporary files
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
+
+# Local tooling state
+.dsh-acl-recovery/

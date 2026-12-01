@@ -1,0 +1,60 @@
+# Copy this file to config.yaml for local development.
+# Prefer environment variables for all credentials.
+
+llm:
+  provider: "openai_compatible"
+  api_key: ""
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-chat"
+  temperature: 0.1
+  max_tokens: 2048
+
+vision:
+  provider: "openai_compatible"
+  api_key: ""
+  base_url: "https://open.bigmodel.cn/api/paas/v4/"
+  model: "glm-4v"
+  temperature: 0.1
+  max_tokens: 2048
+
+memory:
+  retrieval_enabled: true
+  retrieval_limit: 3
+  minimum_score: 0.18
+  max_episodes: 200
+
+agent_runtime:
+  max_iterations: 30
+  max_consecutive_failures: 3
+  max_no_progress_rounds: 2
+  langgraph:
+    enabled: true
+    checkpointer: true
+  refresh_after_mutation: false
+
+agent_semantics:
+  use_llm: true
+  complex_instructions_only: true
+
+unity:
+  host: "0.0.0.0"
+  port: 8765
+  token: ""
+  connection_timeout: 300
+  actions:
+    high_level:
+      - "generate_scene"
+      - "plan_packing"
+      - "start_batch_sorting"
+      - "get_scene_snapshot"
+      - "reset_robot"
+      - "reset_scene"
+    fine_grained:
+      - "sort_object"
+      - "reorient_object"
+      - "check_bin_full"
+
+speech:
+  provider: "baidu"
+  api_key: ""
+  secret_key: ""
